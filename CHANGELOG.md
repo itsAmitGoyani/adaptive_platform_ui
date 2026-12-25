@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.1.103] — AutoLNK fork, branch `menu-open-0.1.103`
+* **NEW**: `onMenuOpened` and `onMenuClosed` on `AdaptivePopupMenuButton.widget` and `.icon` — they tell when the native iOS 26+ menu comes up and when it goes (a pick, or a touch outside). UIKit draws that menu above Flutter, with no route and no overlay entry, so nothing else in Dart knows that it is open. Dart only: the native side sends `menuWillShow` and `menuDidHide` since `menu-dismiss-0.1.103`.
+
 ## [0.1.103] — AutoLNK fork, branch `menu-show-0.1.103`
 * **NEW**: `passive` and `controller` on `AdaptivePopupMenuButton.widget` — a passive native layer takes no touch (hit-test transparent in Flutter, `hitTest` returns nothing in UIKit), so the child keeps its taps, long presses and drags, and `AdaptivePopupMenuController.showMenu()` presents the iOS 26+ menu from Dart through `performPrimaryAction` (iOS 17.4+)
 

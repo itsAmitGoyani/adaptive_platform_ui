@@ -115,7 +115,9 @@ class IOS26PopupMenuButton<T> extends StatefulWidget {
        round = false,
        menuAnchor = AdaptiveMenuAnchor.automatic,
        controller = null,
-       passive = false;
+       passive = false,
+       onMenuOpened = null,
+       onMenuClosed = null;
 
   /// Creates a round, icon-only popup menu button
   const IOS26PopupMenuButton.icon({
@@ -126,6 +128,8 @@ class IOS26PopupMenuButton<T> extends StatefulWidget {
     this.tint,
     double size = 44.0,
     this.buttonStyle = PopupButtonStyle.glass,
+    this.onMenuOpened,
+    this.onMenuClosed,
   }) : buttonLabel = null,
        child = null,
        round = true,
@@ -146,6 +150,8 @@ class IOS26PopupMenuButton<T> extends StatefulWidget {
     this.menuAnchor = AdaptiveMenuAnchor.automatic,
     this.controller,
     this.passive = false,
+    this.onMenuOpened,
+    this.onMenuClosed,
     required this.child,
   }) : buttonLabel = null,
        buttonIcon = null,
@@ -200,6 +206,17 @@ class IOS26PopupMenuButton<T> extends StatefulWidget {
   /// native container returns nothing from `hitTest`.
   final bool passive;
 
+  /// Called when the native menu comes up (iOS 26+). UIKit draws the menu
+  /// above Flutter, with no route and no overlay entry, so nothing else in
+  /// Dart knows that it is open.
+  final VoidCallback? onMenuOpened;
+
+  /// Called when the native menu goes: before [onSelected] for a pick, and
+  /// after a touch outside the menu. Each [onMenuOpened] gets one call of
+  /// this. The exception is a button that leaves the tree while its menu is
+  /// up: it calls nothing, so clear your own state in your `dispose`.
+  final VoidCallback? onMenuClosed;
+
   /// Whether this instance is configured as an icon button variant
   bool get isIconButton => buttonIcon != null;
 
@@ -213,6 +230,9 @@ class _IOS26PopupMenuButtonState<T> extends State<IOS26PopupMenuButton<T>> {
 
   /// Up while the native menu is: see [_showBarrier].
   OverlayEntry? _barrier;
+
+  /// True from the native `menuWillShow` to the end of that menu.
+  bool _menuOpen = false;
   bool? _lastIsDark;
   int? _lastTint;
   double? _intrinsicWidth;
@@ -509,14 +529,17 @@ class _IOS26PopupMenuButtonState<T> extends State<IOS26PopupMenuButton<T>> {
   Future<dynamic> _onMethodCall(MethodCall call) async {
     if (call.method == 'menuWillShow') {
       _showBarrier();
+      _setMenuOpen(true);
       return null;
     }
     if (call.method == 'menuDidHide') {
       _removeBarrier();
+      _setMenuOpen(false);
       return null;
     }
     if (call.method == 'itemSelected') {
       _removeBarrier();
+      _setMenuOpen(false);
       final args = call.arguments as Map?;
       final idx = (args?['index'] as num?)?.toInt();
 
@@ -542,6 +565,15 @@ class _IOS26PopupMenuButtonState<T> extends State<IOS26PopupMenuButton<T>> {
       }
     }
     return null;
+  }
+
+  /// One [IOS26PopupMenuButton.onMenuOpened] and one
+  /// [IOS26PopupMenuButton.onMenuClosed] for each menu: a pick sends both
+  /// `itemSelected` and `menuDidHide`.
+  void _setMenuOpen(bool open) {
+    if (_menuOpen == open || !mounted) return;
+    _menuOpen = open;
+    (open ? widget.onMenuOpened : widget.onMenuClosed)?.call();
   }
 
   /// Inside a Flutter platform view, UIKit's own outside-touch dismissal does

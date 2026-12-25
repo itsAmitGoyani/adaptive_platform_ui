@@ -75,6 +75,11 @@ class AdaptivePopupMenuButton<T> {
   /// [AdaptivePopupMenuController.showMenu] opens the menu. On the other
   /// platforms a passive button is [child] alone, and the caller shows its
   /// own menu.
+  ///
+  /// [onMenuOpened] and [onMenuClosed] (iOS 26+) tell when the native menu
+  /// comes up and when it goes. UIKit draws that menu above Flutter, with no
+  /// route and no overlay entry, so nothing else in Dart knows that it is
+  /// open. The other platforms never call them.
   static Widget widget<T>({
     Key? key,
     required List<AdaptivePopupMenuEntry> items,
@@ -85,6 +90,8 @@ class AdaptivePopupMenuButton<T> {
     AdaptiveMenuAnchor menuAnchor = AdaptiveMenuAnchor.automatic,
     AdaptivePopupMenuController? controller,
     bool passive = false,
+    VoidCallback? onMenuOpened,
+    VoidCallback? onMenuClosed,
     required Widget child,
   }) {
     // iOS 26+ - Use gesture detector with native menu
@@ -97,6 +104,8 @@ class AdaptivePopupMenuButton<T> {
         menuAnchor: menuAnchor,
         controller: controller,
         passive: passive,
+        onMenuOpened: onMenuOpened,
+        onMenuClosed: onMenuClosed,
         child: child,
       );
     }
@@ -128,6 +137,8 @@ class AdaptivePopupMenuButton<T> {
   /// [icon] can be either:
   /// - String (SF Symbol) for iOS 26+
   /// - IconData for iOS <26 and Android
+  ///
+  /// [onMenuOpened] and [onMenuClosed] (iOS 26+): see [widget].
   static Widget icon<T>({
     Key? key,
     required dynamic icon,
@@ -137,6 +148,8 @@ class AdaptivePopupMenuButton<T> {
     Color? tint,
     double size = 44.0,
     PopupButtonStyle buttonStyle = PopupButtonStyle.glass,
+    VoidCallback? onMenuOpened,
+    VoidCallback? onMenuClosed,
   }) {
     // iOS 26+ - Use native iOS 26 popup menu button (expects String - SF Symbol)
     if (PlatformInfo.isIOS26OrHigher()) {
@@ -147,6 +160,8 @@ class AdaptivePopupMenuButton<T> {
         tint: tint,
         size: size,
         buttonStyle: buttonStyle,
+        onMenuOpened: onMenuOpened,
+        onMenuClosed: onMenuClosed,
       );
     }
 
